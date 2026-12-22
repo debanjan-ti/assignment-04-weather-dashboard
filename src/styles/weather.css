@@ -40,7 +40,7 @@
   height: 44px;
   border-radius: 10px;
   background-color: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -183,8 +183,35 @@
 .city-chip.active {
   background-color: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text, var(--accent));
   font-weight: 600;
+}
+
+.search-warning {
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-text);
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.key-error-msg {
+  font-size: 0.82rem;
+  color: var(--danger-text);
+  font-weight: 500;
+}
+
+.footer-clear-key {
+  background: transparent;
+  border: none;
+  color: var(--accent-text, var(--accent));
+  text-decoration: underline;
+  font-size: inherit;
+  cursor: pointer;
+  padding: 0;
 }
 
 /* Main Content */
@@ -413,6 +440,7 @@
 .error-message {
   max-width: 56ch;
   font-size: 0.94rem;
+  overflow-wrap: anywhere;
 }
 
 .key-setup {
@@ -497,6 +525,12 @@
   .search-form,
   .key-form {
     flex-direction: column;
+  }
+
+  .search-form input,
+  .key-form input {
+    flex: none;
+    width: 100%;
   }
 
   .hero-weather-card {

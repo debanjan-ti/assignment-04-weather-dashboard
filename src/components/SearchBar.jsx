@@ -87,23 +87,27 @@ function SearchBar({
         </button>
       </form>
 
-      <div className="quick-cities" aria-label="Quick city shortcuts">
+      <div
+        className="quick-cities"
+        role="group"
+        aria-label="Quick city shortcuts"
+      >
         <span className="quick-label">Quick select:</span>
-        {quickCities.map((city) => (
-          <button
-            key={city}
-            type="button"
-            className={
-              activeCity.toLowerCase() === city.toLowerCase()
-                ? 'city-chip active'
-                : 'city-chip'
-            }
-            onClick={() => onSelectQuickCity(city)}
-            disabled={loading}
-          >
-            {city}
-          </button>
-        ))}
+        {quickCities.map((city) => {
+          const isActive = activeCity.toLowerCase() === city.toLowerCase();
+          return (
+            <button
+              key={city}
+              type="button"
+              aria-pressed={isActive}
+              className={isActive ? 'city-chip active' : 'city-chip'}
+              onClick={() => onSelectQuickCity(city)}
+              disabled={loading}
+            >
+              {city}
+            </button>
+          );
+        })}
       </div>
     </header>
   );

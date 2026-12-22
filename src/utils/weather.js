@@ -25,9 +25,7 @@ export async function fetchCityWeather({ city, units, apiKey, signal }) {
   try {
     response = await fetch(url, { signal });
   } catch (err) {
-    if (err.name === 'AbortError') {
-      throw err;
-    }
+    if (err.name === 'AbortError') throw err;
     const error = new Error(
       'Unable to reach OpenWeatherMap. Check your internet connection and try again.'
     );
@@ -73,11 +71,23 @@ export async function fetchCityWeather({ city, units, apiKey, signal }) {
     throw error;
   }
 
+  if (!data || typeof data !== 'object' || !data.main || !data.sys || !data.wind) {
+    const error = new Error(
+      'Received an unexpected response from the weather service. Please try again.'
+    );
+    error.code = 'API_ERROR';
+    throw error;
+  }
+
   return data;
 }
 
 export function formatCityTime(unixSeconds, timezoneOffsetSeconds) {
-  const shiftedMs = (unixSeconds + timezoneOffsetSeconds) * 1000;
+  if (!Number.isFinite(unixSeconds) || unixSeconds <= 0) {
+    return '—';
+  }
+  const offset = Number.isFinite(timezoneOffsetSeconds) ? timezoneOffsetSeconds : 0;
+  const shiftedMs = (unixSeconds + offset) * 1000;
   const date = new Date(shiftedMs);
   const hours = date.getUTCHours();
   const minutes = date.getUTCMinutes();
@@ -87,7 +97,11 @@ export function formatCityTime(unixSeconds, timezoneOffsetSeconds) {
 }
 
 export function formatCityDate(unixSeconds, timezoneOffsetSeconds) {
-  const shiftedMs = (unixSeconds + timezoneOffsetSeconds) * 1000;
+  if (!Number.isFinite(unixSeconds) || unixSeconds <= 0) {
+    return '—';
+  }
+  const offset = Number.isFinite(timezoneOffsetSeconds) ? timezoneOffsetSeconds : 0;
+  const shiftedMs = (unixSeconds + offset) * 1000;
   const date = new Date(shiftedMs);
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   const months = [
@@ -99,10 +113,27 @@ export function formatCityDate(unixSeconds, timezoneOffsetSeconds) {
   }`;
 }
 
-export function getDaylightProgress(dt, sunrise, sunset) {
-  if (!sunrise || !sunset || sunset <= sunrise) return 0;
-  const ratio = (dt - sunrise) / (sunset - sunrise);
-  return Math.round(Math.min(100, Math.max(0, ratio * 100)));
+export function getDaylightInfo(dt, sunrise, sunset) {
+  if (
+    !Number.isFinite(sunrise) ||
+    !Number.isFinite(sunset) ||
+    sunrise <= 0 ||
+    sunset <= 0 ||
+    sunset <= sunrise
+  ) {
+    return { available: false, percent: 0, label: 'Daylight data unavailable (polar region)' };
+  }
+  if (!Number.isFinite(dt)) {
+    return { available: true, percent: 0, label: 'Daylight progress unavailable' };
+  }
+  if (dt < sunrise) {
+    return { available: true, percent: 0, label: 'Before sunrise' };
+  }
+  if (dt > sunset) {
+    return { available: true, percent: 100, label: 'After sunset (nighttime)' };
+  }
+  const percent = Math.round(((dt - sunrise) / (sunset - sunrise)) * 100);
+  return { available: true, percent, label: `Daylight elapsed: ${percent}%` };
 }
 
 export function getWeatherIconUrl(iconCode) {
@@ -110,8 +141,12 @@ export function getWeatherIconUrl(iconCode) {
 }
 
 export function formatWindSpeed(speed, units) {
+  if (!Number.isFinite(speed)) {
+    return { primary: '—', secondary: 'Unavailable' };
+  }
   if (units === 'imperial') {
-    return { primary: `${speed.toFixed(1)} mph`, secondary: 'Imperial wind' };
+    const kmh = speed * 1.60934;
+    return { primary: `${speed.toFixed(1)} mph`, secondary: `${kmh.toFixed(1)} km/h` };
   }
   const kmh = speed * 3.6;
   return {

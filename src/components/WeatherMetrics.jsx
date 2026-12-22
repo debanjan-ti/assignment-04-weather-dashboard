@@ -1,17 +1,17 @@
 import {
   formatCityTime,
   formatWindSpeed,
-  getDaylightProgress,
+  getDaylightInfo,
 } from '../utils/weather.js';
 
 function WeatherMetrics({ weather, units }) {
-  const wind = formatWindSpeed(weather.wind.speed, units);
-  const sunrise = formatCityTime(weather.sys.sunrise, weather.timezone);
-  const sunset = formatCityTime(weather.sys.sunset, weather.timezone);
-  const daylightPercent = getDaylightProgress(
+  const wind = formatWindSpeed(weather.wind?.speed, units);
+  const sunrise = formatCityTime(weather.sys?.sunrise, weather.timezone);
+  const sunset = formatCityTime(weather.sys?.sunset, weather.timezone);
+  const daylight = getDaylightInfo(
     weather.dt,
-    weather.sys.sunrise,
-    weather.sys.sunset
+    weather.sys?.sunrise,
+    weather.sys?.sunset
   );
   const visibilityKm =
     typeof weather.visibility === 'number'
@@ -62,15 +62,22 @@ function WeatherMetrics({ weather, units }) {
           </div>
         </div>
 
-        <div className="daylight-track" aria-hidden="true">
+        {daylight.available && (
           <div
-            className="daylight-fill"
-            style={{ width: `${daylightPercent}%` }}
-          />
-        </div>
-        <p className="metric-note">
-          Daylight elapsed: {daylightPercent}%
-        </p>
+            className="daylight-track"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={daylight.percent}
+            aria-label="Daylight elapsed"
+          >
+            <div
+              className="daylight-fill"
+              style={{ width: `${daylight.percent}%` }}
+            />
+          </div>
+        )}
+        <p className="metric-note">{daylight.label}</p>
       </article>
     </section>
   );

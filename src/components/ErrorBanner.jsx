@@ -2,13 +2,19 @@ import { useState } from 'react';
 
 function ErrorBanner({ error, onRetry, onSaveApiKey, hasSessionKey, onClearSessionKey }) {
   const [keyDraft, setKeyDraft] = useState('');
+  const [keyError, setKeyError] = useState('');
   const isKeyIssue =
     error.code === 'MISSING_KEY' || error.code === 'INVALID_KEY';
 
   const handleKeySubmit = (event) => {
     event.preventDefault();
-    if (!keyDraft.trim()) return;
-    onSaveApiKey(keyDraft.trim());
+    const trimmed = keyDraft.trim();
+    if (!trimmed) {
+      setKeyError('Please paste a valid OpenWeatherMap API key.');
+      return;
+    }
+    setKeyError('');
+    onSaveApiKey(trimmed);
     setKeyDraft('');
   };
 
@@ -30,8 +36,8 @@ function ErrorBanner({ error, onRetry, onSaveApiKey, hasSessionKey, onClearSessi
             >
               openweathermap.org/api
             </a>{' '}
-            into <code>assignment-04/.env</code> as{' '}
-            <code>VITE_OWM_API_KEY=...</code> and restart <code>npm.cmd run dev</code>.
+            into <code>.env</code> as <code>VITE_OWM_API_KEY=...</code> and
+            restart <code>npm run dev</code>.
           </p>
 
           <form className="key-form" onSubmit={handleKeySubmit}>
@@ -41,14 +47,20 @@ function ErrorBanner({ error, onRetry, onSaveApiKey, hasSessionKey, onClearSessi
             <input
               id="session-api-key"
               type="password"
+              autoComplete="off"
               placeholder="Or enter API key for this session..."
               value={keyDraft}
-              onChange={(event) => setKeyDraft(event.target.value)}
+              onChange={(event) => {
+                setKeyDraft(event.target.value);
+                if (keyError) setKeyError('');
+              }}
             />
             <button type="submit" className="btn-retry">
               Save Key &amp; Fetch
             </button>
           </form>
+
+          {keyError && <p className="key-error-msg">{keyError}</p>}
 
           {hasSessionKey && (
             <button
@@ -61,9 +73,11 @@ function ErrorBanner({ error, onRetry, onSaveApiKey, hasSessionKey, onClearSessi
           )}
         </div>
       ) : (
-        <button type="button" className="btn-retry" onClick={onRetry}>
-          Try Again
-        </button>
+        error.code !== 'EMPTY_CITY' && (
+          <button type="button" className="btn-retry" onClick={onRetry}>
+            Try Again
+          </button>
+        )
       )}
     </div>
   );

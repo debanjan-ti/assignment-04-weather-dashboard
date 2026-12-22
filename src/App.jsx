@@ -36,7 +36,8 @@ function App() {
       return '';
     }
   });
-  const [weather, setWeather] = useState(null);
+  const [weatherState, setWeatherState] = useState(null);
+  const [searchWarning, setSearchWarning] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadTick, setReloadTick] = useState(0);
@@ -66,10 +67,11 @@ function App() {
           apiKey: activeApiKey,
           signal: controller.signal,
         });
-        setWeather(data);
+        if (controller.signal.aborted) return;
+        setWeatherState({ data, units });
       } catch (err) {
-        if (err.name === 'AbortError') return;
-        setWeather(null);
+        if (err.name === 'AbortError' || controller.signal.aborted) return;
+        setWeatherState(null);
         setError({
           code: err.code || 'API_ERROR',
           message: err.message || 'Unable to load weather data.',
@@ -89,13 +91,10 @@ function App() {
     event.preventDefault();
     const trimmed = cityInput.trim();
     if (!trimmed) {
-      setWeather(null);
-      setError({
-        code: 'EMPTY_CITY',
-        message: 'Please enter a city name to search.',
-      });
+      setSearchWarning('Please enter a city name to search.');
       return;
     }
+    setSearchWarning('');
     if (trimmed.toLowerCase() === activeCity.toLowerCase()) {
       setReloadTick((tick) => tick + 1);
     } else {
@@ -105,6 +104,7 @@ function App() {
 
   const handleSelectQuickCity = (city) => {
     setCityInput(city);
+    setSearchWarning('');
     if (city.toLowerCase() === activeCity.toLowerCase()) {
       setReloadTick((tick) => tick + 1);
     } else {
@@ -136,10 +136,18 @@ function App() {
       <div className="container">
         <SearchBar
           cityInput={cityInput}
-          onCityInputChange={setCityInput}
+          onCityInputChange={(value) => {
+            setCityInput(value);
+            if (searchWarning) setSearchWarning('');
+          }}
           onSubmit={handleSearchSubmit}
           units={units}
-          onUnitsChange={setUnits}
+          onUnitsChange={(nextUnits) => {
+            if (nextUnits !== units) {
+              setLoading(true);
+              setUnits(nextUnits);
+            }
+          }}
           theme={theme}
           onToggleTheme={() =>
             setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
@@ -149,6 +157,12 @@ function App() {
           onSelectQuickCity={handleSelectQuickCity}
           loading={loading}
         />
+
+        {searchWarning && (
+          <p className="search-warning" role="alert">
+            {searchWarning}
+          </p>
+        )}
 
         <main className="dashboard-main">
           {loading && <LoadingSpinner city={activeCity} />}
@@ -163,10 +177,16 @@ function App() {
             />
           )}
 
-          {!loading && !error && weather && (
+          {!loading && !error && weatherState && (
             <>
-              <WeatherCard weather={weather} units={units} />
-              <WeatherMetrics weather={weather} units={units} />
+              <WeatherCard
+                weather={weatherState.data}
+                units={weatherState.units}
+              />
+              <WeatherMetrics
+                weather={weatherState.data}
+                units={weatherState.units}
+              />
             </>
           )}
         </main>
@@ -176,6 +196,18 @@ function App() {
             Default city: <strong>Kolkata</strong> &middot; Units:{' '}
             <strong>{units === 'metric' ? 'Celsius (°C)' : 'Fahrenheit (°F)'}</strong>{' '}
             &middot; Data source: OpenWeatherMap Current Weather API
+            {sessionApiKey && (
+              <>
+                {' · '}
+                <button
+                  type="button"
+                  className="footer-clear-key"
+                  onClick={handleClearSessionKey}
+                >
+                  Clear session key
+                </button>
+              </>
+            )}
           </p>
         </footer>
       </div>
